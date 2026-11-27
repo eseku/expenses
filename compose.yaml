@@ -1,0 +1,42 @@
+name: expense-tracker
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-expenses}
+      POSTGRES_USER: ${POSTGRES_USER:-expenses}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  api:
+    image: esekuquartey/expenses-api:v1
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-expenses}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-expenses}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      PORT: '3000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  web:
+    image: esekuquartey/expenses-web:v1
+    environment:
+      API_INTERNAL_URL: http://api:3000
+      SESSION_SECRET: ${FRONTEND_SESSION_SECRET:?Set FRONTEND_SESSION_SECRET in .env}
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+      NEXT_TELEMETRY_DISABLED: '1'
+    ports:
+      - '127.0.0.1:3001:3000'
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
